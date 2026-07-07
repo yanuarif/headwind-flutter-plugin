@@ -4,7 +4,9 @@ description: >-
   configuration to Dart. Android-only: binds to the on-device com.hmdm.launcher
   and streams config snapshots.
 version: 0.1.0
-publish_to: 'none'
+homepage: https://github.com/yanuarif/headwind-flutter-plugin
+repository: https://github.com/yanuarif/headwind-flutter-plugin
+issue_tracker: https://github.com/yanuarif/headwind-flutter-plugin/issues
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
