@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Required so the Headwind MDM SDK can see and bind to the launcher app.
+      This is merged into the host app's manifest — consumers do not need to
+      declare it themselves.
+    -->
+    <queries>
+        <package android:name="com.hmdm.launcher" />
+    </queries>
+</manifest>

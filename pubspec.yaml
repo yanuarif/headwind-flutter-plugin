@@ -1,0 +1,31 @@
+name: headwind_plugin
+description: >-
+  Flutter plugin that bridges Headwind MDM (h-mdm.com) per-device managed
+  configuration to Dart. Android-only: binds to the on-device com.hmdm.launcher
+  and streams config snapshots.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# This section identifies this Flutter project as a plugin project.
+# Only Android is implemented — Headwind MDM is an Android-only system. On every
+# other platform the method channel is simply absent and the Dart API degrades
+# to "not connected / no values".
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: id.yanuar.headwind_plugin
+        pluginClass: HeadwindPlugin

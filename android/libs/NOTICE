@@ -1,0 +1,23 @@
+Third-party software bundled in android/libs/
+==============================================
+
+This directory bundles the Headwind MDM Android SDK (hmdm-1.1.8.aar),
+which is licensed separately from the headwind_plugin source code.
+
+The headwind_plugin source code itself is licensed under the MIT License
+(see the LICENSE file in the project root).
+
+-------------------------------------------------------------------------------
+Headwind MDM Android SDK  (hmdm-1.1.8.aar)
+-------------------------------------------------------------------------------
+
+Headwind MDM: Open Source Android Mobile Device Management Software
+
+Project website: https://h-mdm.com
+Source: https://github.com/h-mdm/hmdm-android
+
+(c) 2019 Headwind Solutions LLC (http://www.h-sms.com)
+
+Licensed under the Apache License, Version 2.0. A copy of the License is
+provided alongside this file as LICENSE-APACHE-2.0, and is also available at
+http://www.apache.org/licenses/LICENSE-2.0

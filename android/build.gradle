@@ -1,0 +1,51 @@
+group 'id.yanuar.headwind_plugin'
+version '1.0'
+
+buildscript {
+    ext.kotlin_version = '2.1.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+android {
+    namespace 'id.yanuar.headwind_plugin'
+    compileSdk flutter.compileSdkVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    defaultConfig {
+        minSdk flutter.minSdkVersion
+    }
+}
+
+dependencies {
+    // The Headwind MDM SDK ships as a local AAR (no Maven coordinate). It is
+    // bundled with the plugin so the plugin compiles standalone; because the
+    // plugin is consumed as a source subproject, this dependency also lands on
+    // the host app's runtime classpath.
+    implementation files('libs/hmdm-1.1.8.aar')
+}
