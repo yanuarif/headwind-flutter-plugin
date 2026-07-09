@@ -3,13 +3,12 @@
 A small, project-agnostic Flutter plugin that reads **per-device managed
 configuration** on Android and streams it to Dart, from two sources:
 
-1. **Android `RestrictionsManager`** — standard managed configuration / app
-   restrictions delivered by an EMM or DPC ([Headwind MDM](https://h-mdm.com)
-   included, when it pushes app restrictions). This is the **primary** source.
-2. **The Headwind MDM SDK** — the on-device binding to the `com.hmdm.launcher`
-   app already installed on managed devices. Used as a **fallback** for any
-   attribute `RestrictionsManager` does not provide, or — via the `preferSdk`
-   toggle — as the sole source (this plugin's original behaviour).
+1. **The Headwind MDM SDK** — the on-device binding to the `com.hmdm.launcher`
+   app already installed on managed devices. This is the **primary** source
+   because it performs a live launcher read.
+2. **Android `RestrictionsManager`** — standard managed configuration / app
+   restrictions delivered by an EMM or DPC. Used as a **fallback** for any
+   attribute the SDK does not provide, so non-Headwind EMMs still work.
 
 Both sources are **Android-only**. On any other platform the plugin degrades
 cleanly to "not connected / no values".
@@ -18,16 +17,16 @@ cleanly to "not connected / no values".
 
 | `preferSdk` | Source order |
 | --- | --- |
-| `false` (default) | `RestrictionsManager`, then the SDK for attributes it omits. |
+| `false` (default) | The Headwind SDK, then `RestrictionsManager` for attributes the SDK omits. |
 | `true` | The Headwind SDK only; `RestrictionsManager` is bypassed. |
 
 ## What's inside
 
 - **Dart** `HeadwindMdm` — connect, refresh, read attributes, toggle
   `preferSdk`, and a `snapshots` stream of `{attr: value}` maps.
-- **Android** `HeadwindPlugin` (Kotlin) — a pure `FlutterPlugin` that reads
-  `RestrictionsManager` (re-reading on the system restrictions-changed
-  broadcast), binds the Headwind SDK with the application context, and pushes
+- **Android** `HeadwindPlugin` (Kotlin) — a pure `FlutterPlugin` that binds the
+  Headwind SDK with the application context, reads `RestrictionsManager` as a
+  fallback (re-reading on the system restrictions-changed broadcast), and pushes
   snapshots back to Dart. No custom `Activity` required in the host app.
 - The Headwind SDK AAR, bundled as a local Maven artifact under
   `android/libs/maven/com/hmdm/hmdm/1.1.8/`, and the
@@ -58,7 +57,7 @@ construction, or flip it at runtime:
 final mdm = HeadwindMdm(const ['app_color'], preferSdk: true);
 // ...or later:
 await mdm.setPreferSdk(true);  // bypass RestrictionsManager
-await mdm.setPreferSdk(false); // back to RestrictionsManager + SDK fallback
+await mdm.setPreferSdk(false); // back to SDK + RestrictionsManager fallback
 ```
 
 Each `setPreferSdk` pushes a fresh snapshot reflecting the new source order.
@@ -89,8 +88,8 @@ to opt out and drive `refresh()` yourself.
 an EMM, DPC, or Headwind MDM pushes app restrictions for the host app package,
 Android exposes them to the app as an `applicationRestrictions` bundle.
 
-This plugin reads that bundle first, using the same keys passed to
-`HeadwindMdm`:
+This plugin reads that bundle as a fallback, using the same keys passed to
+`HeadwindMdm`, when the Headwind SDK does not provide a value:
 
 ```dart
 final mdm = HeadwindMdm(const [
@@ -113,8 +112,8 @@ Resolution is per attribute:
 
 | Situation | Result |
 | --- | --- |
-| Restriction key exists and has a non-empty value | Use the `RestrictionsManager` value. |
-| Restriction key is absent or empty | Fall back to the Headwind SDK value. |
+| SDK returns a non-empty value | Use the Headwind SDK value. |
+| SDK omits the value and a restriction key exists | Use the `RestrictionsManager` value. |
 | `preferSdk: true` | Skip `RestrictionsManager` and read only from the SDK. |
 
 No host `Activity` changes are required. The native plugin reads restrictions
@@ -124,9 +123,10 @@ emitted without app restart. `refresh()` also emits a fresh snapshot immediately
 because restrictions are local and synchronous, even if the Headwind SDK is not
 connected.
 
-`connect()` returns `true` on Android when either source is usable: the SDK
-connects, or `RestrictionsManager` can be read. `isManaged()` is also true when
-the SDK reports a managed device or when the restrictions bundle is non-empty.
+`connect()` returns `true` on Android when either source can serve config: the
+SDK connects, or the restrictions bundle is non-empty. `isManaged()` is also
+true when the SDK reports a managed device or when the restrictions bundle is
+non-empty.
 
 ## Consuming from another project
 
@@ -146,6 +146,22 @@ Then `flutter pub get`. The plugin auto-registers — no changes to your
 > `com.hmdm:hmdm:1.1.8` from the plugin Gradle file. Because the plugin is
 > consumed as a source subproject, it should land on the host app's runtime
 > classpath automatically.
+
+## Example app
+
+An Android example app is available in [`example/`](example/). It watches
+`api_base_url`, `app_color`, and `route_auto_sync_time`, then shows connection
+state, managed-device state, device id, source mode, and the latest config
+snapshot.
+
+```sh
+cd example
+flutter run
+```
+
+For a managed-device test, configure those keys for package
+`com.example.headwind_plugin_example` in Headwind MDM or another DPC that
+supports Android app restrictions.
 
 ## License
 

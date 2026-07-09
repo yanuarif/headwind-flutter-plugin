@@ -18,21 +18,20 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Bridges on-device managed configuration to Flutter, from two sources:
  *
- *  1. **Android [RestrictionsManager]** (the primary source). Standard managed
- *     configuration / app restrictions delivered by an EMM or DPC —
- *     including Headwind MDM when it pushes app restrictions. Read with the
- *     application context and re-read on the system
+ *  1. **The Headwind MDM SDK** (the primary source). The binding to the
+ *     on-device `com.hmdm.launcher`, read via `MDMService.Preferences` — a
+ *     live AIDL call, so it always returns the launcher's current value.
+ *  2. **Android [RestrictionsManager]** (the fallback). Standard managed
+ *     configuration / app restrictions delivered by an EMM or DPC. Read with
+ *     the application context and re-read on the system
  *     [Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED] broadcast.
- *  2. **The Headwind MDM SDK** (the fallback). The existing binding to the
- *     on-device `com.hmdm.launcher`, read via `MDMService.Preferences`.
  *
  * Resolution per attribute:
- *  - When [preferSdk] is `false` (default), each attribute is read from
- *    RestrictionsManager first; any attribute the restrictions bundle does not
- *    provide (absent, not a managed device) falls back to the SDK.
- *  - When [preferSdk] is `true`, the toggle bypasses RestrictionsManager
- *    entirely and reads every attribute straight from the SDK — the previous
- *    behaviour of this plugin.
+ *  - When [preferSdk] is `false` (default), each attribute is read from the SDK
+ *    first; any attribute the SDK does not provide falls back to the
+ *    restrictions bundle, which covers EMMs other than Headwind.
+ *  - When [preferSdk] is `true`, RestrictionsManager is bypassed entirely and
+ *    every attribute is read straight from the SDK.
  *
  * A pure [FlutterPlugin]: the host app does not need a custom `Activity`. Both
  * sources use the application context, and config snapshots are pushed back to
@@ -93,10 +92,10 @@ class HeadwindPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         false
                     }
                 }
-                // With RestrictionsManager as the primary source the plugin is
-                // useful even when the launcher SDK is absent, so report success
-                // whenever either source can serve config.
-                val usable = connected || (!preferSdk && ctx != null)
+                // Either source can serve config, but only if it actually has
+                // some: `ctx != null` is always true and says nothing about
+                // whether this device is managed.
+                val usable = connected || (!preferSdk && hasRestrictions())
                 Log.i(tag, "connect() sdkConnected=$connected usable=$usable")
                 result.success(usable)
             }
@@ -218,17 +217,24 @@ class HeadwindPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     /**
-     * Resolves each attribute. Unless [preferSdk] is set, RestrictionsManager
-     * wins and the SDK only fills attributes the restrictions bundle omits.
+     * Resolves each attribute, SDK first.
+     *
+     * `MDMService.Preferences.get` is a live AIDL call into the launcher, so it
+     * always reflects what the launcher holds right now. The RestrictionsManager
+     * bundle is a system-cached snapshot that only changes when the framework
+     * broadcasts [Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED], which the
+     * Headwind launcher does not reliably send. Reading restrictions first
+     * therefore pins managed devices to a stale value until the launcher is
+     * refreshed by hand, so restrictions only fill attributes the SDK omits.
      */
     private fun readAttrs(attrs: List<String>): Map<String, String> {
         val bundle = if (preferSdk) null else restrictions()
         return attrs.associateWith { attr ->
-            val fromRestrictions = bundle?.let { readFromBundle(it, attr) }
-            if (!fromRestrictions.isNullOrEmpty()) {
-                fromRestrictions
+            val fromSdk = readFromSdk(attr)
+            if (fromSdk.isNotEmpty()) {
+                fromSdk
             } else {
-                readFromSdk(attr)
+                bundle?.let { readFromBundle(it, attr) }.orEmpty()
             }
         }
     }

@@ -1,3 +1,14 @@
+## 0.2.1
+
+- Prefer live Headwind SDK values first, falling back to
+  `RestrictionsManager` only when the SDK omits an attribute. This avoids
+  pinning managed devices to stale system-cached restriction values.
+- Tighten `connect()` success reporting so `RestrictionsManager` only counts
+  when the device actually has app restrictions available.
+- Update Dart and Android API docs to match the SDK-first resolution order.
+- Add an Android example app that demonstrates connect, refresh, SDK-only mode,
+  device id lookup, and live config snapshots.
+
 ## 0.2.0
 
 - Read managed config from Android `RestrictionsManager` as the primary source,

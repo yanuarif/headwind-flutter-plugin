@@ -6,23 +6,22 @@ import 'package:flutter/widgets.dart';
 
 /// Reads per-device managed configuration on Android, from two sources.
 ///
-/// 1. **Android `RestrictionsManager`** — standard managed configuration / app
-///    restrictions delivered by an EMM or DPC (Headwind MDM included, when it
-///    pushes app restrictions). This is the primary source.
-/// 2. **The Headwind MDM SDK** — the on-device binding to `com.hmdm.launcher`.
-///    Used as a fallback for any attribute `RestrictionsManager` does not
-///    provide, or — with [preferSdk] — as the sole source.
+/// 1. **The Headwind MDM SDK** — the on-device binding to `com.hmdm.launcher`.
+///    A live IPC read, so it always reflects the launcher's current value.
+///    This is the primary source.
+/// 2. **Android `RestrictionsManager`** — standard managed configuration / app
+///    restrictions delivered by an EMM or DPC. Used as a fallback for any
+///    attribute the SDK does not provide, so non-Headwind EMMs still work.
 ///
 /// Both are Android-only. On non-Android platforms [connect] returns `false`
 /// and the instance contributes no values.
 ///
 /// Resolution per attribute:
-///  - When [preferSdk] is `false` (default), each attribute is read from
-///    `RestrictionsManager` first and falls back to the SDK when the
-///    restrictions bundle omits it.
+///  - When [preferSdk] is `false` (default), each attribute is read from the
+///    SDK first and falls back to `RestrictionsManager` when the SDK omits it.
 ///  - When [preferSdk] is `true`, `RestrictionsManager` is bypassed and every
-///    attribute is read straight from the SDK — this plugin's previous
-///    behaviour. Flip it at runtime with [setPreferSdk].
+///    attribute is read straight from the SDK. Flip it at runtime with
+///    [setPreferSdk].
 ///
 /// Typical usage:
 ///
