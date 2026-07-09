@@ -1,3 +1,12 @@
+## 0.2.0
+
+- Read managed config from Android `RestrictionsManager` as the primary source,
+  falling back to the Headwind MDM SDK per attribute.
+- Add a `preferSdk` toggle (constructor arg + `setPreferSdk`) to read straight
+  from the SDK and bypass `RestrictionsManager`.
+- Re-read config on the system `ACTION_APPLICATION_RESTRICTIONS_CHANGED`
+  broadcast; `isManaged` and `connect` now also account for restrictions.
+
 ## 0.1.0
 
 - `HeadwindMdm` Dart API: `connect`, `refresh`, `isManaged`, `getDeviceId`,

@@ -4,12 +4,25 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Reads per-device managed configuration from Headwind MDM (h-mdm.com).
+/// Reads per-device managed configuration on Android, from two sources.
 ///
-/// Headwind MDM is Android-only: the SDK binds to the on-device
-/// `com.hmdm.launcher` app. On non-Android platforms — or on an Android device
-/// where the launcher is not installed — [connect] returns `false` and the
-/// instance simply contributes no values.
+/// 1. **Android `RestrictionsManager`** — standard managed configuration / app
+///    restrictions delivered by an EMM or DPC (Headwind MDM included, when it
+///    pushes app restrictions). This is the primary source.
+/// 2. **The Headwind MDM SDK** — the on-device binding to `com.hmdm.launcher`.
+///    Used as a fallback for any attribute `RestrictionsManager` does not
+///    provide, or — with [preferSdk] — as the sole source.
+///
+/// Both are Android-only. On non-Android platforms [connect] returns `false`
+/// and the instance contributes no values.
+///
+/// Resolution per attribute:
+///  - When [preferSdk] is `false` (default), each attribute is read from
+///    `RestrictionsManager` first and falls back to the SDK when the
+///    restrictions bundle omits it.
+///  - When [preferSdk] is `true`, `RestrictionsManager` is bypassed and every
+///    attribute is read straight from the SDK — this plugin's previous
+///    behaviour. Flip it at runtime with [setPreferSdk].
 ///
 /// Typical usage:
 ///
@@ -19,12 +32,15 @@ import 'package:flutter/widgets.dart';
 /// await mdm.connect();
 /// ```
 ///
-/// Config sync has two hops:
+/// Config sync has two hops for the SDK source:
 ///  1. server → device: the launcher pulls config on its own schedule, or on
 ///     demand via [refresh] (which asks the launcher to re-sync the server).
 ///  2. launcher → app: whenever the launcher reports a change — and, because
 ///     that callback is unreliable for third-party apps, on a short schedule
 ///     after [refresh] — a fresh snapshot is pushed onto [snapshots].
+///
+/// `RestrictionsManager` values are read synchronously and also refresh
+/// whenever the system broadcasts a restrictions change.
 ///
 /// By default the instance also re-syncs every time the app returns to the
 /// foreground (see [refreshOnResume]), so app values follow the MDM dashboard
@@ -39,16 +55,31 @@ class HeadwindMdm with WidgetsBindingObserver {
   /// When `true` (default) the instance re-syncs on app foreground.
   final bool refreshOnResume;
 
+  /// When `true`, read only from the Headwind SDK and skip `RestrictionsManager`.
+  bool _preferSdk;
+
   final _snapshots = StreamController<Map<String, String>>.broadcast();
 
   bool _connected = false;
   bool _observing = false;
 
   /// [attrs] is the set of Headwind attribute keys to read and stream.
-  HeadwindMdm(List<String> attrs, {this.refreshOnResume = true})
-    : _attrs = List.unmodifiable(attrs) {
+  ///
+  /// Set [preferSdk] to `true` to read config exclusively from the Headwind
+  /// SDK, bypassing `RestrictionsManager`. It can also be flipped after
+  /// connecting via [setPreferSdk].
+  HeadwindMdm(
+    List<String> attrs, {
+    this.refreshOnResume = true,
+    bool preferSdk = false,
+  }) : _attrs = List.unmodifiable(attrs),
+       _preferSdk = preferSdk {
     _channel.setMethodCallHandler(_onNativeCall);
   }
+
+  /// Whether config is read straight from the Headwind SDK, bypassing
+  /// `RestrictionsManager`.
+  bool get preferSdk => _preferSdk;
 
   /// Emits a full `{attr: value}` snapshot on connect and on every change.
   ///
@@ -68,6 +99,7 @@ class HeadwindMdm with WidgetsBindingObserver {
     try {
       final connected = await _channel.invokeMethod<bool>('connect', {
         'attrs': _attrs,
+        'preferSdk': _preferSdk,
       });
       _connected = connected ?? false;
       if (_connected) {
@@ -90,6 +122,26 @@ class HeadwindMdm with WidgetsBindingObserver {
     if (!Platform.isAndroid) return false;
     try {
       return await _channel.invokeMethod<bool>('refresh') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Toggles whether config is read from the Headwind SDK only ([preferSdk]).
+  ///
+  /// When `true`, `RestrictionsManager` is bypassed; when `false`, restrictions
+  /// win with the SDK as a per-attribute fallback. A fresh snapshot reflecting
+  /// the new mode is pushed onto [snapshots].
+  Future<bool> setPreferSdk(bool value) async {
+    _preferSdk = value;
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('setPreferSdk', {
+            'preferSdk': value,
+          }) ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
