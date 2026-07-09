@@ -1,8 +1,9 @@
 Third-party software bundled in android/libs/
 ==============================================
 
-This directory bundles the Headwind MDM Android SDK (hmdm-1.1.8.aar),
-which is licensed separately from the headwind_plugin source code.
+This directory bundles the Headwind MDM Android SDK as a local Maven artifact
+(maven/com/hmdm/hmdm/1.1.8/hmdm-1.1.8.aar), which is licensed separately from
+the headwind_plugin source code.
 
 The headwind_plugin source code itself is licensed under the MIT License
 (see the LICENSE file in the project root).

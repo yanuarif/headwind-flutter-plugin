@@ -1,6 +1,8 @@
-/// Flutter bridge to Headwind MDM (h-mdm.com) per-device managed configuration.
+/// Flutter bridge to Android per-device managed configuration.
 ///
-/// See [HeadwindMdm] for the full API.
+/// Reads from Android `RestrictionsManager` (primary) with the Headwind MDM
+/// (h-mdm.com) SDK as a fallback, and a `preferSdk` toggle to use the SDK
+/// exclusively. See [HeadwindMdm] for the full API.
 library;
 
 export 'src/headwind_mdm.dart';

@@ -14,8 +14,14 @@ buildscript {
     }
 }
 
+def headwindPluginProjectDir = project.projectDir
+
 rootProject.allprojects {
     repositories {
+        maven {
+            name = 'headwindPluginLocalMaven'
+            url = uri("${headwindPluginProjectDir}/libs/maven")
+        }
         google()
         mavenCentral()
     }
@@ -43,9 +49,8 @@ android {
 }
 
 dependencies {
-    // The Headwind MDM SDK ships as a local AAR (no Maven coordinate). It is
-    // bundled with the plugin so the plugin compiles standalone; because the
-    // plugin is consumed as a source subproject, this dependency also lands on
-    // the host app's runtime classpath.
-    implementation files('libs/hmdm-1.1.8.aar')
+    // The Headwind MDM SDK ships with the plugin as a local Maven artifact.
+    // Referencing it by coordinates avoids AGP's direct-local-AAR restriction
+    // when Flutter builds this plugin itself as an Android library.
+    implementation 'com.hmdm:hmdm:1.1.8'
 }
